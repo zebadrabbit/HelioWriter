@@ -41,5 +41,4 @@ yarn-error.log*
 next-env.d.ts
 
 # local dev process artifacts
-.next-dev.pid
-.next-dev.log
+/.local/

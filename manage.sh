@@ -6,8 +6,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUPABASE_DIR="$HOME/supabase/helio-writer"
-LOG_FILE="$ROOT/.next-dev.log"
+LOG_DIR="$ROOT/.local"
+LOG_FILE="$LOG_DIR/next-dev.log"
 PORT=3010
+
+mkdir -p "$LOG_DIR"
 
 # ponytail: tracking by port (not a saved pid) sidesteps setsid/nohup/npm
 # process-nesting entirely -- whatever is actually bound to 3010 is, by
@@ -61,10 +64,19 @@ status() {
   (cd "$SUPABASE_DIR" && docker compose ps)
 }
 
+logs() {
+  case "${2:-app}" in
+    app) tail -n 200 -f "$LOG_FILE" ;;
+    supabase) (cd "$SUPABASE_DIR" && docker compose logs -f --tail 200 "${3:-}") ;;
+    *) echo "Usage: $0 logs {app|supabase} [service]"; exit 1 ;;
+  esac
+}
+
 case "${1:-}" in
   start) start ;;
   stop) stop ;;
   restart) stop; start ;;
   status) status ;;
-  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+  logs) logs "$@" ;;
+  *) echo "Usage: $0 {start|stop|restart|status|logs}"; exit 1 ;;
 esac
