@@ -3,10 +3,10 @@ import { redirect } from "next/navigation";
 import { DashboardLayout, NodeTreeOverview, UniverseCanvas, type Body, type Link, type NotificationEvent } from "helioverse";
 
 import { signOut } from "@/app/auth/actions";
-import { createEntity, createEntityEdge, createStory, deleteStory } from "@/app/app/actions";
+import { createEntity, createEntityEdge, createStory, deleteEntity, deleteStory, updateEntity } from "@/app/app/actions";
 import CreateEdgeForm from "@/components/create-edge-form";
 import CreateEntityForm from "@/components/create-entity-form";
-import CreateEntityOverlay from "@/components/create-entity-overlay";
+import CreateEntityOverlay, { EditEntityButton } from "@/components/create-entity-overlay";
 import UniverseSearch, { type SearchItem } from "@/components/universe-search";
 import CreateWorldPrompt, { NewStoryButton } from "@/components/create-world-prompt";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -32,6 +32,8 @@ type EntityRecord = {
   parent_id: string | null;
   type: string;
   label: string;
+  notes: string;
+  tags: string[];
   status: string;
   color: string;
   relevance: number;
@@ -72,7 +74,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
 
   const { data: entitiesRaw } = await supabase
     .from("entities")
-    .select("id, story_id, parent_id, type, label, status, color, relevance, scale, updated_at")
+    .select("id, story_id, parent_id, type, label, notes, tags, status, color, relevance, scale, updated_at")
     .order("updated_at", { ascending: false });
 
   const { data: edgesRaw } = await supabase.from("entity_edges").select("id, source_id, target_id, label");
@@ -160,13 +162,9 @@ export default async function AppPage({ searchParams }: AppPageProps) {
       <CreateWorldPrompt showInitially={stories.length === 0} createStoryAction={createStory} />
       <CreateEntityOverlay
         createEntityAction={createEntity}
+        updateEntityAction={updateEntity}
         stories={stories.map((story) => ({ id: story.id, name: story.name }))}
-        entities={entities.map((entity) => ({
-          id: entity.id,
-          story_id: entity.story_id,
-          type: entity.type,
-          label: entity.label,
-        }))}
+        entities={entities}
       />
     </>
   );
@@ -198,14 +196,9 @@ export default async function AppPage({ searchParams }: AppPageProps) {
             <span className="rounded border border-slate-700 px-1.5 py-0.5 text-[10px] tracking-normal text-slate-500">N</span>
           </h2>
           <CreateEntityForm
-            createEntityAction={createEntity}
+            formAction={createEntity}
             stories={stories.map((story) => ({ id: story.id, name: story.name }))}
-            entities={entities.map((entity) => ({
-              id: entity.id,
-              story_id: entity.story_id,
-              type: entity.type,
-              label: entity.label,
-            }))}
+            entities={entities}
           />
         </div>
 
@@ -246,11 +239,11 @@ export default async function AppPage({ searchParams }: AppPageProps) {
               const storyName = stories.find((story) => story.id === entity.story_id)?.name ?? "";
               const isFocused = focusTargetKey === entityFocusKey(entity.id);
               return (
-                <li key={entity.id}>
+                <li key={entity.id} className="flex items-center gap-1">
                   <a
                     href={focusHref(entityFocusKey(entity.id))}
                     className={[
-                      "flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs transition",
+                      "flex flex-1 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs transition",
                       isFocused
                         ? "border-cyan-200/80 bg-cyan-200/10 text-cyan-100"
                         : "border-slate-800 bg-slate-950/60 text-slate-200 hover:border-cyan-200/60",
@@ -269,6 +262,13 @@ export default async function AppPage({ searchParams }: AppPageProps) {
                       {storyName ? ` · ${storyName}` : ""}
                     </span>
                   </a>
+                  <EditEntityButton entityId={entity.id} className="shrink-0 px-1 text-slate-500 transition hover:text-cyan-100" />
+                  <form action={deleteEntity}>
+                    <input type="hidden" name="entity_id" value={entity.id} />
+                    <button type="submit" className="shrink-0 px-1 text-slate-500 transition hover:text-red-300" aria-label="Delete entity">
+                      ✕
+                    </button>
+                  </form>
                 </li>
               );
             })}

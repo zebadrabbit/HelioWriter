@@ -28,12 +28,33 @@ function nameFromTheme(theme: string) {
 }
 
 // ponytail: substring match on existing labels, not real NLP -- short/common
-// names will false-positive occasionally. Only scans the new entity's own
-// notes against entities that already exist; re-scanning on edit can follow
-// once there's an edit-entity flow.
+// names will false-positive occasionally.
 function inferMentionedIds(notes: string, candidates: Array<{ id: string; label: string }>) {
   const haystack = notes.toLowerCase();
   return candidates.filter((candidate) => candidate.label.trim().length > 2 && haystack.includes(candidate.label.toLowerCase())).map((candidate) => candidate.id);
+}
+
+async function linkMentions(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  entityId: string,
+  storyId: string,
+  notes: string,
+) {
+  if (!notes) {
+    return;
+  }
+  const { data: siblings } = await supabase.from("entities").select("id, label").eq("story_id", storyId).neq("id", entityId);
+
+  const mentionedIds = inferMentionedIds(notes, siblings ?? []);
+  if (mentionedIds.length === 0) {
+    return;
+  }
+  await supabase
+    .from("entity_edges")
+    .upsert(
+      mentionedIds.map((targetId) => ({ source_id: entityId, target_id: targetId, label: "mentioned" })),
+      { onConflict: "source_id,target_id,label", ignoreDuplicates: true },
+    );
 }
 
 export async function createStory(formData: FormData) {
@@ -117,25 +138,44 @@ export async function createEntity(formData: FormData) {
     fail(`Could not create entity: ${error.message}`);
   }
 
-  if (notes) {
-    const { data: siblings } = await supabase
-      .from("entities")
-      .select("id, label")
-      .eq("story_id", storyId)
-      .neq("id", created.id);
-
-    const mentionedIds = inferMentionedIds(notes, siblings ?? []);
-    if (mentionedIds.length > 0) {
-      await supabase
-        .from("entity_edges")
-        .upsert(
-          mentionedIds.map((targetId) => ({ source_id: created.id, target_id: targetId, label: "mentioned" })),
-          { onConflict: "source_id,target_id,label", ignoreDuplicates: true },
-        );
-    }
-  }
+  await linkMentions(supabase, created.id, storyId, notes);
 
   redirect("/app?message=Entity%20created.");
+}
+
+export async function updateEntity(formData: FormData) {
+  const { supabase } = await requireUser();
+
+  const entityId = asString(formData.get("entity_id"));
+  const storyId = asString(formData.get("story_id"));
+  const type = coerceType(asString(formData.get("type")));
+  const label = asString(formData.get("label"));
+  const notes = asString(formData.get("notes"));
+  const tags = asString(formData.get("tags"))
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  const color = asString(formData.get("color")) || "#6aa3ff";
+  const parentId = asString(formData.get("parent_id")) || null;
+  const relevance = coerceUnitInterval(asString(formData.get("relevance")), 0.5);
+  const scale = coerceUnitInterval(asString(formData.get("scale")), 0.5);
+
+  if (!entityId || !storyId || !label) {
+    fail("Missing entity id, story, or name.");
+  }
+
+  const { error } = await supabase
+    .from("entities")
+    .update({ type, label, notes, tags, color, parent_id: parentId, relevance, scale })
+    .eq("id", entityId);
+
+  if (error) {
+    fail(`Could not update entity: ${error.message}`);
+  }
+
+  await linkMentions(supabase, entityId, storyId, notes);
+
+  redirect("/app?message=Entity%20updated.");
 }
 
 export async function deleteEntity(formData: FormData) {

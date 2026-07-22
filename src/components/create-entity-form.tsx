@@ -14,11 +14,25 @@ type EntityOption = {
   label: string;
 };
 
+export type EntityInitialValues = {
+  id: string;
+  story_id: string;
+  type: string;
+  label: string;
+  notes: string;
+  tags: string[];
+  color: string;
+  parent_id: string | null;
+  relevance: number;
+  scale: number;
+};
+
 type CreateEntityFormProps = {
   stories: StoryOption[];
   entities: EntityOption[];
-  createEntityAction: (formData: FormData) => void | Promise<void>;
+  formAction: (formData: FormData) => void | Promise<void>;
   defaultStoryId?: string;
+  initialValues?: EntityInitialValues;
 };
 
 function normalizeHexColor(value: string) {
@@ -29,19 +43,21 @@ function normalizeHexColor(value: string) {
   return "#6aa3ff";
 }
 
-export default function CreateEntityForm({ stories, entities, createEntityAction, defaultStoryId }: CreateEntityFormProps) {
-  const [storyId, setStoryId] = useState(defaultStoryId ?? "");
-  const [color, setColor] = useState("#6aa3ff");
-  const [relevance, setRelevance] = useState("0.5");
-  const [scale, setScale] = useState("0.5");
+export default function CreateEntityForm({ stories, entities, formAction, defaultStoryId, initialValues }: CreateEntityFormProps) {
+  const isEditing = Boolean(initialValues);
+  const [storyId, setStoryId] = useState(initialValues?.story_id ?? defaultStoryId ?? "");
+  const [color, setColor] = useState(initialValues?.color ?? "#6aa3ff");
+  const [relevance, setRelevance] = useState(String(initialValues?.relevance ?? 0.5));
+  const [scale, setScale] = useState(String(initialValues?.scale ?? 0.5));
 
   const parentCandidates = useMemo(
-    () => entities.filter((entity) => entity.story_id === storyId),
-    [entities, storyId],
+    () => entities.filter((entity) => entity.story_id === storyId && entity.id !== initialValues?.id),
+    [entities, storyId, initialValues?.id],
   );
 
   return (
-    <form action={createEntityAction} className="mt-3 grid gap-3">
+    <form action={formAction} className="mt-3 grid gap-3">
+      {isEditing && <input type="hidden" name="entity_id" value={initialValues!.id} />}
       <select
         required
         name="story_id"
@@ -61,7 +77,7 @@ export default function CreateEntityForm({ stories, entities, createEntityAction
 
       <select
         name="type"
-        defaultValue="character"
+        defaultValue={initialValues?.type ?? "character"}
         className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
       >
         <option value="character">character</option>
@@ -74,6 +90,7 @@ export default function CreateEntityForm({ stories, entities, createEntityAction
         autoFocus
         name="label"
         placeholder="Name"
+        defaultValue={initialValues?.label}
         className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
       />
 
@@ -81,12 +98,14 @@ export default function CreateEntityForm({ stories, entities, createEntityAction
         name="notes"
         placeholder="Notes / description"
         rows={3}
+        defaultValue={initialValues?.notes}
         className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
       />
 
       <input
         name="tags"
         placeholder="Tags (comma separated)"
+        defaultValue={initialValues?.tags.join(", ")}
         className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
       />
 
@@ -145,7 +164,7 @@ export default function CreateEntityForm({ stories, entities, createEntityAction
         <select
           name="parent_id"
           disabled={!storyId}
-          defaultValue=""
+          defaultValue={initialValues?.parent_id ?? ""}
           className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:border-slate-500"
         >
           <option value="">No parent</option>
@@ -164,7 +183,7 @@ export default function CreateEntityForm({ stories, entities, createEntityAction
         type="submit"
         className="rounded-full border border-slate-600 px-4 py-2 text-sm text-slate-100 transition hover:border-slate-300"
       >
-        Add entity
+        {isEditing ? "Save changes" : "Add entity"}
       </button>
     </form>
   );
