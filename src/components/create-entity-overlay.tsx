@@ -1,6 +1,8 @@
 "use client";
 
+import { Maximize2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { OPEN_EVENT } from "helioverse";
 
 import CreateEntityForm, { type EntityInitialValues } from "@/components/create-entity-form";
 
@@ -52,6 +54,20 @@ export default function CreateEntityOverlay({ stories, entities, createEntityAct
       setOpen(true);
     };
 
+    const onOpenTarget = (event: Event) => {
+      const detail = (event as CustomEvent<{ bodyId?: string; tier?: string }>).detail;
+      // The story/theme (root tier) has no edit form yet -- only entities do.
+      if (!detail?.bodyId || detail.tier === "root") {
+        return;
+      }
+      // Body ids are namespaced as `entity:<uuid>` (see page.tsx) to avoid
+      // colliding with story ids in the shared id space -- strip that back
+      // off to match the bare uuid the entities list is keyed by.
+      const entityId = detail.bodyId.startsWith("entity:") ? detail.bodyId.slice("entity:".length) : detail.bodyId;
+      setEditingId(entityId);
+      setOpen(true);
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && open) {
         setOpen(false);
@@ -69,9 +85,11 @@ export default function CreateEntityOverlay({ stories, entities, createEntityAct
     };
 
     window.addEventListener(EDIT_ENTITY_EVENT, onEditEvent);
+    window.addEventListener(OPEN_EVENT, onOpenTarget);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener(EDIT_ENTITY_EVENT, onEditEvent);
+      window.removeEventListener(OPEN_EVENT, onOpenTarget);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, stories.length]);
@@ -92,17 +110,30 @@ export default function CreateEntityOverlay({ stories, entities, createEntityAct
               {editingEntity ? editingEntity.label : "Add to your universe"}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              setEditingId(null);
-            }}
-            className="rounded-full px-2 py-1 text-slate-400 transition hover:text-slate-100"
-            aria-label="Close"
-          >
+          <div className="flex items-center gap-1">
+            {editingEntity && (
+              <button
+                type="button"
+                disabled
+                className="cursor-not-allowed rounded-full p-1.5 text-slate-600"
+                aria-label="Open full editor (coming soon)"
+                title="Open full editor — coming soon"
+              >
+                <Maximize2 className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setEditingId(null);
+              }}
+              className="rounded-full px-2 py-1 text-slate-400 transition hover:text-slate-100"
+              aria-label="Close"
+            >
             ✕
-          </button>
+            </button>
+          </div>
         </div>
         <CreateEntityForm
           formAction={editingEntity ? updateEntityAction : createEntityAction}

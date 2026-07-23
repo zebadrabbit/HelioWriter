@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { DashboardLayout, NodeTreeOverview, UniverseCanvas, type Body, type Link, type NotificationEvent } from "helioverse";
 
 import { signOut } from "@/app/auth/actions";
-import { createEntity, createEntityEdge, createStory, deleteEntity, deleteStory, updateEntity } from "@/app/app/actions";
+import { createEntity, createEntityEdge, createStory, deleteEntity, deleteStory, updateEntity, updateStory } from "@/app/app/actions";
 import CreateEdgeForm from "@/components/create-edge-form";
 import CreateEntityForm from "@/components/create-entity-form";
 import CreateEntityOverlay, { EditEntityButton } from "@/components/create-entity-overlay";
+import EditStoryOverlay from "@/components/edit-story-overlay";
 import UniverseSearch, { type SearchItem } from "@/components/universe-search";
 import CreateWorldPrompt, { NewStoryButton } from "@/components/create-world-prompt";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -166,6 +167,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
         stories={stories.map((story) => ({ id: story.id, name: story.name }))}
         entities={entities}
       />
+      <EditStoryOverlay stories={stories} entities={entities} edges={edges} updateStoryAction={updateStory} />
     </>
   );
 

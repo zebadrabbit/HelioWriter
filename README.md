@@ -79,27 +79,40 @@ from the center; `scale` drives body size.
   centered entity-creation dialog; the story is pre-selected when there's
   only one.
 - **Relationships**: connect entities manually via the sidebar form, or let
-  them connect automatically — saving an entity's notes scans the text for
-  other entities' names already in the same story and auto-creates a
-  `mentioned` edge for any match (substring match, not NLP; scans at creation
-  time only, doesn't yet re-scan on edit since there's no edit-entity flow).
+  them connect automatically — saving an entity's notes (on create *or* edit)
+  scans the text for other entities' names already in the same story and
+  auto-creates a `mentioned` edge for any match (substring match, not NLP).
+- **Editing**: click "Open" on any entity (from the canvas context panel or
+  radial menu, or the sidebar's edit pencil) to edit it in place. "Open" on
+  the central theme opens a matching panel for the story itself — rename,
+  rewrite the theme, recolor, change status — with an "Export as Markdown"
+  button that downloads a beat-sheet/design-doc grouped by plot, character,
+  and note, plus a relationships list.
 - **Navigation**: a `/`-focused search bar (top-center) filters
   stories/entities live with arrow-key navigation and fly-to; hold `Tab` for
   a flat hierarchical overview of everything in the universe; a scrollable
-  "Entities" list and breadcrumb trail are always available.
+  "Entities" list and breadcrumb trail are always available; an icon rail
+  toggles the Mission Control / Atlas panels and opens Settings.
+  Single-click selects and re-centers a body without changing zoom;
+  double-click flies all the way in.
+- **Settings**: orbit trail opacity, space background color, a render-distance
+  LOD scale for busy stories, audio volume/mute, and a "pretty mode" toggle
+  that adds selective bloom on the star so you can just sit back and look at
+  it — all live-applied and remembered.
 - **Visuals**: relationship lines render as muted "shipping lanes" that light
   up with an animated marching-ants dash and a floating label when an
   endpoint is selected; every body has a floating name label on a fixed-angle
   leader line; a single story's theme sits at the true center of the
-  universe.
+  universe; a body's size gets a small nudge from how many things orbit it,
+  on top of its manually-set importance.
 
 ## Scope (current phase)
 
 Mindmap/tracking only: create a story, add/edit entities and relationships,
-view them on the shared solar-system canvas. Deferred: prose/chapter editor,
-automated plot-gap detection, comet/asteroid entity types, nested
-sub-systems, dynamic scale-from-family-size, retroactive relationship
-re-scanning on edit, LLM-assisted organizing.
+view them on the shared solar-system canvas, export a story as a Markdown
+beat sheet. Deferred: prose/chapter editor, automated plot-gap detection,
+comet/asteroid entity types, nested sub-systems, PDF export, round-trip
+JSON import/export, LLM-assisted organizing.
 
 ## Testing
 

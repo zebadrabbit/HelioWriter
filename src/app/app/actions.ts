@@ -80,6 +80,28 @@ export async function createStory(formData: FormData) {
   redirect("/app?message=Story%20created.");
 }
 
+export async function updateStory(formData: FormData) {
+  const { supabase } = await requireUser();
+
+  const storyId = asString(formData.get("story_id"));
+  const name = asString(formData.get("name"));
+  const theme = asString(formData.get("theme"));
+  const color = asString(formData.get("color")) || "#6aa3ff";
+  const status = asString(formData.get("status")) || "active";
+
+  if (!storyId || !name || !theme) {
+    fail("Missing story id, name, or theme.");
+  }
+
+  const { error } = await supabase.from("stories").update({ name, theme, color, status }).eq("id", storyId);
+
+  if (error) {
+    fail(`Could not update story: ${error.message}`);
+  }
+
+  redirect("/app?message=Story%20updated.");
+}
+
 export async function deleteStory(formData: FormData) {
   const { supabase } = await requireUser();
   const storyId = asString(formData.get("story_id"));

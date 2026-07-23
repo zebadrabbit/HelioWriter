@@ -58,56 +58,71 @@ export default function CreateEntityForm({ stories, entities, formAction, defaul
   return (
     <form action={formAction} className="mt-3 grid gap-3">
       {isEditing && <input type="hidden" name="entity_id" value={initialValues!.id} />}
-      <select
-        required
-        name="story_id"
-        value={storyId}
-        onChange={(event) => setStoryId(event.target.value)}
-        className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-      >
-        <option value="" disabled>
-          Select story
-        </option>
-        {stories.map((story) => (
-          <option key={story.id} value={story.id}>
-            {story.name}
+      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        Story
+        <select
+          required
+          name="story_id"
+          value={storyId}
+          onChange={(event) => setStoryId(event.target.value)}
+          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+        >
+          <option value="" disabled>
+            Select story
           </option>
-        ))}
-      </select>
+          {stories.map((story) => (
+            <option key={story.id} value={story.id}>
+              {story.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
-      <select
-        name="type"
-        defaultValue={initialValues?.type ?? "character"}
-        className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-      >
-        <option value="character">character</option>
-        <option value="plot">plot</option>
-        <option value="note">note</option>
-      </select>
+      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        Type
+        <select
+          name="type"
+          defaultValue={initialValues?.type ?? "character"}
+          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+        >
+          <option value="character">character</option>
+          <option value="plot">plot</option>
+          <option value="note">note</option>
+        </select>
+      </label>
 
-      <input
-        required
-        autoFocus
-        name="label"
-        placeholder="Name"
-        defaultValue={initialValues?.label}
-        className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-      />
+      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        Name
+        <input
+          required
+          autoFocus
+          name="label"
+          placeholder="e.g. Bernard Kessler"
+          defaultValue={initialValues?.label}
+          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+        />
+      </label>
 
-      <textarea
-        name="notes"
-        placeholder="Notes / description"
-        rows={3}
-        defaultValue={initialValues?.notes}
-        className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-      />
+      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        Notes
+        <textarea
+          name="notes"
+          placeholder="Notes / description"
+          rows={3}
+          defaultValue={initialValues?.notes}
+          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+        />
+      </label>
 
-      <input
-        name="tags"
-        placeholder="Tags (comma separated)"
-        defaultValue={initialValues?.tags.join(", ")}
-        className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-      />
+      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        Tags
+        <input
+          name="tags"
+          placeholder="Comma separated"
+          defaultValue={initialValues?.tags.join(", ")}
+          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+        />
+      </label>
 
       <div className="grid grid-cols-[auto_1fr] gap-3">
         <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
