@@ -12,6 +12,7 @@ export type StoryInitialValues = {
   theme: string;
   status: string;
   color: string;
+  bloom_intensity: number;
 };
 
 type EditStoryOverlayProps = {
@@ -123,6 +124,7 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
 
 function StoryForm({ story, updateStoryAction }: { story: StoryInitialValues; updateStoryAction: EditStoryOverlayProps["updateStoryAction"] }) {
   const [color, setColor] = useState(story.color);
+  const [bloomIntensity, setBloomIntensity] = useState(story.bloom_intensity);
 
   return (
     <form action={updateStoryAction} className="mt-4 grid gap-3">
@@ -171,6 +173,23 @@ function StoryForm({ story, updateStoryAction }: { story: StoryInitialValues; up
           />
         </label>
       </div>
+
+      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        <span className="flex items-center justify-between normal-case">
+          <span>Star bloom</span>
+          <span className="text-slate-500">{bloomIntensity.toFixed(1)}x</span>
+        </span>
+        <input
+          type="range"
+          name="bloom_intensity"
+          min={0.2}
+          max={3}
+          step={0.1}
+          value={bloomIntensity}
+          onChange={(event) => setBloomIntensity(Number(event.target.value))}
+          className="accent-sky-400"
+        />
+      </label>
 
       <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
         Status

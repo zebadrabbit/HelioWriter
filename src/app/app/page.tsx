@@ -24,6 +24,7 @@ type StoryRecord = {
   theme: string;
   status: string;
   color: string;
+  bloom_intensity: number;
   updated_at: string;
 };
 
@@ -70,7 +71,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
 
   const { data: storiesRaw } = await supabase
     .from("stories")
-    .select("id, name, theme, status, color, updated_at")
+    .select("id, name, theme, status, color, bloom_intensity, updated_at")
     .order("updated_at", { ascending: false });
 
   const { data: entitiesRaw } = await supabase
@@ -104,6 +105,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
       scale: 1,
       relevance: 0,
       status: story.status,
+      bloomIntensity: story.bloom_intensity,
     })),
     ...entities.map((entity) => ({
       id: `entity:${entity.id}`,

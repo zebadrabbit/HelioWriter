@@ -88,12 +88,17 @@ export async function updateStory(formData: FormData) {
   const theme = asString(formData.get("theme"));
   const color = asString(formData.get("color")) || "#6aa3ff";
   const status = asString(formData.get("status")) || "active";
+  const bloomIntensityRaw = Number(formData.get("bloom_intensity"));
+  const bloomIntensity = Number.isFinite(bloomIntensityRaw) ? Math.min(3, Math.max(0.2, bloomIntensityRaw)) : 1;
 
   if (!storyId || !name || !theme) {
     fail("Missing story id, name, or theme.");
   }
 
-  const { error } = await supabase.from("stories").update({ name, theme, color, status }).eq("id", storyId);
+  const { error } = await supabase
+    .from("stories")
+    .update({ name, theme, color, status, bloom_intensity: bloomIntensity })
+    .eq("id", storyId);
 
   if (error) {
     fail(`Could not update story: ${error.message}`);
