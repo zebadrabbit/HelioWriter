@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import type { EditorView } from "@codemirror/view";
 
+import BeatSheetView from "@/components/beat-sheet-view";
 import EntityPropertyFields from "@/components/entity-property-fields";
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
 import MarkdownToolbar from "@/components/markdown-toolbar";
@@ -358,7 +359,7 @@ function EntityWorkspacePane({
 
         {isCharacter && activeTab === "beats" && (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <p className="text-sm text-slate-500">Beat sheet coming next.</p>
+            <BeatSheetView storyId={entity.story_id} entities={entities} edges={edges} entityOptions={entityOptions} />
           </div>
         )}
       </div>
