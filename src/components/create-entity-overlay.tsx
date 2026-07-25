@@ -5,10 +5,19 @@ import { useEffect, useState } from "react";
 import { OPEN_EVENT } from "helioverse";
 
 import CreateEntityForm, { type EntityInitialValues } from "@/components/create-entity-form";
+import EntityWorkspace from "@/components/entity-workspace";
 
 export const EDIT_ENTITY_EVENT = "helio-writer:edit-entity";
 
-type StoryOption = { id: string; name: string };
+type StoryOption = {
+  id: string;
+  name: string;
+  theme: string;
+  status: string;
+  color: string;
+  bloom_intensity: number;
+  notes: string;
+};
 
 type EdgeOption = { source_id: string; target_id: string; label: string | null };
 
@@ -18,6 +27,7 @@ type CreateEntityOverlayProps = {
   edges: EdgeOption[];
   createEntityAction: (formData: FormData) => void | Promise<void>;
   updateEntityAction: (formData: FormData) => void | Promise<void>;
+  updateStoryAction: (formData: FormData) => void | Promise<void>;
 };
 
 export function EditEntityButton({ entityId, className }: { entityId: string; className?: string }) {
@@ -43,9 +53,10 @@ function isTypingTarget(target: EventTarget | null) {
   return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
 }
 
-export default function CreateEntityOverlay({ stories, entities, edges, createEntityAction, updateEntityAction }: CreateEntityOverlayProps) {
+export default function CreateEntityOverlay({ stories, entities, edges, createEntityAction, updateEntityAction, updateStoryAction }: CreateEntityOverlayProps) {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const onEditEvent = (event: Event) => {
@@ -78,6 +89,7 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
         }
         setOpen(false);
         setEditingId(null);
+        setExpanded(false);
         return;
       }
 
@@ -88,6 +100,7 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
       event.preventDefault();
       setEditingId(null);
       setOpen(true);
+      setExpanded(false);
     };
 
     window.addEventListener(EDIT_ENTITY_EVENT, onEditEvent);
@@ -106,6 +119,24 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
 
   const editingEntity = editingId ? entities.find((entity) => entity.id === editingId) : undefined;
 
+  if (expanded && editingEntity) {
+    const editingStory = stories.find((story) => story.id === editingEntity.story_id);
+    if (editingStory) {
+      return (
+        <EntityWorkspace
+          key={editingId}
+          story={editingStory}
+          entities={entities.filter((entity) => entity.story_id === editingEntity.story_id)}
+          edges={edges}
+          initialSelection={{ kind: "entity", id: editingEntity.id }}
+          updateEntityAction={updateEntityAction}
+          updateStoryAction={updateStoryAction}
+          onCollapse={() => setExpanded(false)}
+        />
+      );
+    }
+  }
+
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm">
       <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900/90 p-6 shadow-2xl">
@@ -120,10 +151,10 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
             {editingEntity && (
               <button
                 type="button"
-                disabled
-                className="cursor-not-allowed rounded-full p-1.5 text-slate-600"
-                aria-label="Open full editor (coming soon)"
-                title="Open full editor — coming soon"
+                onClick={() => setExpanded(true)}
+                className="rounded-full p-1.5 text-slate-400 transition hover:text-slate-100"
+                aria-label="Open full editor"
+                title="Open full editor"
               >
                 <Maximize2 className="h-4 w-4" aria-hidden />
               </button>
@@ -133,6 +164,7 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
               onClick={() => {
                 setOpen(false);
                 setEditingId(null);
+                setExpanded(false);
               }}
               className="rounded-full px-2 py-1 text-slate-400 transition hover:text-slate-100"
               aria-label="Close"
