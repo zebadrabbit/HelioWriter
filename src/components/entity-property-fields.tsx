@@ -37,12 +37,12 @@ export default function EntityPropertyFields({
 
   return (
     <>
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+      <label className="grid min-w-0 gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
         Type
         <select
           name="type"
           defaultValue={type}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+          className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
         >
           <option value="character">character</option>
           <option value="plot">plot</option>
@@ -50,17 +50,17 @@ export default function EntityPropertyFields({
         </select>
       </label>
 
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+      <label className="grid min-w-0 gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
         Tags
         <input
           name="tags"
           placeholder="Comma separated"
           defaultValue={tags.join(", ")}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
+          className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
         />
       </label>
 
-      <div className="grid grid-cols-[auto_1fr] gap-3">
+      <div className="grid min-w-0 grid-cols-[auto_1fr] gap-3">
         <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
           Color
           <input
@@ -71,7 +71,7 @@ export default function EntityPropertyFields({
             aria-label="Entity color picker"
           />
         </label>
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        <label className="grid min-w-0 gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
           Hex
           <input
             name="color"
@@ -79,13 +79,13 @@ export default function EntityPropertyFields({
             onChange={(event) => setColor(event.target.value)}
             onBlur={(event) => setColor(normalizeHexColor(event.target.value))}
             placeholder="#6aa3ff"
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
+            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
           />
         </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+      <div className="grid min-w-0 grid-cols-2 gap-3">
+        <label className="grid min-w-0 gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
           Relevance to theme
           <input
             type="range"
@@ -95,9 +95,10 @@ export default function EntityPropertyFields({
             step="0.05"
             value={relevance}
             onChange={(event) => setRelevance(event.target.value)}
+            className="w-full"
           />
         </label>
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+        <label className="grid min-w-0 gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
           Importance (scale)
           <input
             type="range"
@@ -107,16 +108,17 @@ export default function EntityPropertyFields({
             step="0.05"
             value={scale}
             onChange={(event) => setScale(event.target.value)}
+            className="w-full"
           />
         </label>
       </div>
 
-      <div className="grid gap-1">
+      <div className="grid min-w-0 gap-1">
         <select
           name="parent_id"
           disabled={parentDisabled}
           defaultValue={parentId ?? ""}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:border-slate-500"
+          className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:border-slate-500"
         >
           <option value="">No parent</option>
           {parentCandidates.map((entity) => (

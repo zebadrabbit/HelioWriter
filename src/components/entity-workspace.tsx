@@ -307,7 +307,7 @@ function EntityWorkspacePane({
           parentCandidates={parentCandidates}
         />
         {(backlinks.length > 0 || manualRelationships.length > 0) && (
-          <div className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+          <div className="grid min-w-0 gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
             <span>Relationships</span>
             <ul className="grid gap-0.5 normal-case text-slate-300">
               {backlinks.map((source) => (

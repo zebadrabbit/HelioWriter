@@ -3,6 +3,7 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { autocompletion } from "@codemirror/autocomplete";
 import { markdown } from "@codemirror/lang-markdown";
+import { EditorView } from "@codemirror/view";
 import { useMemo, useState } from "react";
 
 import { EDIT_ENTITY_EVENT } from "@/components/create-entity-overlay";
@@ -32,6 +33,7 @@ export default function MarkdownNoteEditor({
   const extensions = useMemo(
     () => [
       markdown(),
+      EditorView.lineWrapping,
       autocompletion({ override: [wikiLinkCompletionSource(entityOptions)] }),
       ...createLivePreviewExtension(entityOptions, (entityId) => {
         if (onNavigateEntity) {
