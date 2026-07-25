@@ -1,6 +1,7 @@
 # TODO
 
 - Actual text/story editor (beyond the entity note fields)
+- Settings menu: expose all visual settings in one configuration panel, including camera orbit speed and a global speed multiplier for entity motion
 
 Done:
 - ~~Visual eye candy: comets whizzing by, asteroids drifting/tumbling~~ (ambient debris field: tumbling asteroids + comets with fading trails)
