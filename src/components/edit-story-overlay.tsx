@@ -4,6 +4,7 @@ import { Download, Maximize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { OPEN_EVENT } from "helioverse";
 
+import MarkdownNoteEditor from "@/components/markdown-note-editor";
 import { buildStoryMarkdown, type ExportEdge, type ExportEntity } from "@/lib/export-story";
 
 export type StoryInitialValues = {
@@ -13,6 +14,7 @@ export type StoryInitialValues = {
   status: string;
   color: string;
   bloom_intensity: number;
+  notes: string;
 };
 
 type EditStoryOverlayProps = {
@@ -116,13 +118,21 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
           </div>
         </div>
 
-        <StoryForm key={story.id} story={story} updateStoryAction={updateStoryAction} />
+        <StoryForm key={story.id} story={story} entities={storyEntities} updateStoryAction={updateStoryAction} />
       </div>
     </div>
   );
 }
 
-function StoryForm({ story, updateStoryAction }: { story: StoryInitialValues; updateStoryAction: EditStoryOverlayProps["updateStoryAction"] }) {
+function StoryForm({
+  story,
+  entities,
+  updateStoryAction,
+}: {
+  story: StoryInitialValues;
+  entities: Array<{ id: string; label: string }>;
+  updateStoryAction: EditStoryOverlayProps["updateStoryAction"];
+}) {
   const [color, setColor] = useState(story.color);
   const [bloomIntensity, setBloomIntensity] = useState(story.bloom_intensity);
 
@@ -150,6 +160,8 @@ function StoryForm({ story, updateStoryAction }: { story: StoryInitialValues; up
           className="rounded-lg border border-slate-700 bg-slate-950/60 px-4 py-3 text-sm normal-case text-slate-100 outline-none focus:border-cyan-300/60"
         />
       </label>
+
+      <MarkdownNoteEditor name="notes" defaultValue={story.notes} entityOptions={entities} />
 
       <div className="grid grid-cols-[auto_1fr] gap-3">
         <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
