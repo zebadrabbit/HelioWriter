@@ -4,6 +4,7 @@ import { Download, Maximize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { OPEN_EVENT } from "helioverse";
 
+import EntityWorkspace from "@/components/entity-workspace";
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
 import StoryPropertyFields from "@/components/story-property-fields";
 import { buildStoryMarkdown, type ExportEdge, type ExportEntity } from "@/lib/export-story";
@@ -20,9 +21,10 @@ export type StoryInitialValues = {
 
 type EditStoryOverlayProps = {
   stories: StoryInitialValues[];
-  entities: (ExportEntity & { story_id: string })[];
+  entities: (ExportEntity & { story_id: string; color: string; scale: number })[];
   edges: ExportEdge[];
   updateStoryAction: (formData: FormData) => void | Promise<void>;
+  updateEntityAction: (formData: FormData) => void | Promise<void>;
 };
 
 function downloadMarkdown(story: StoryInitialValues, entities: ExportEntity[], edges: ExportEdge[]) {
@@ -36,8 +38,9 @@ function downloadMarkdown(story: StoryInitialValues, entities: ExportEntity[], e
   URL.revokeObjectURL(url);
 }
 
-export default function EditStoryOverlay({ stories, entities, edges, updateStoryAction }: EditStoryOverlayProps) {
+export default function EditStoryOverlay({ stories, entities, edges, updateStoryAction, updateEntityAction }: EditStoryOverlayProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const onOpenTarget = (event: Event) => {
@@ -55,6 +58,7 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
           return;
         }
         setEditingId(null);
+        setExpanded(false);
       }
     };
 
@@ -76,6 +80,21 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
   const storyEntityIds = new Set(storyEntities.map((entity) => entity.id));
   const storyEdges = edges.filter((edge) => storyEntityIds.has(edge.source_id) && storyEntityIds.has(edge.target_id));
 
+  if (expanded) {
+    return (
+      <EntityWorkspace
+        key={story.id}
+        story={story}
+        entities={storyEntities}
+        edges={storyEdges}
+        initialSelection={{ kind: "story" }}
+        updateEntityAction={updateEntityAction}
+        updateStoryAction={updateStoryAction}
+        onCollapse={() => setExpanded(false)}
+      />
+    );
+  }
+
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm">
       <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900/90 p-6 shadow-2xl">
@@ -96,16 +115,19 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
             </button>
             <button
               type="button"
-              disabled
-              className="cursor-not-allowed rounded-full p-1.5 text-slate-600"
-              aria-label="Open full editor (coming soon)"
-              title="Open full editor — this will grow into the hub for the whole story"
+              onClick={() => setExpanded(true)}
+              className="rounded-full p-1.5 text-slate-400 transition hover:text-slate-100"
+              aria-label="Open full editor"
+              title="Open full editor"
             >
               <Maximize2 className="h-4 w-4" aria-hidden />
             </button>
             <button
               type="button"
-              onClick={() => setEditingId(null)}
+              onClick={() => {
+                setEditingId(null);
+                setExpanded(false);
+              }}
               className="rounded-full px-2 py-1 text-slate-400 transition hover:text-slate-100"
               aria-label="Close"
             >

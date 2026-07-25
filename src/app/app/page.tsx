@@ -172,7 +172,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
         entities={entities}
         edges={edges}
       />
-      <EditStoryOverlay stories={stories} entities={entities} edges={edges} updateStoryAction={updateStory} />
+      <EditStoryOverlay stories={stories} entities={entities} edges={edges} updateStoryAction={updateStory} updateEntityAction={updateEntity} />
     </>
   );
 
