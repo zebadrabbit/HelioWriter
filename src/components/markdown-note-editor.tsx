@@ -1,0 +1,52 @@
+"use client";
+
+import CodeMirror from "@uiw/react-codemirror";
+import { autocompletion } from "@codemirror/autocomplete";
+import { markdown } from "@codemirror/lang-markdown";
+import { useMemo, useState } from "react";
+
+import { EDIT_ENTITY_EVENT } from "@/components/create-entity-overlay";
+import { createLivePreviewExtension, wikiLinkCompletionSource, type WikiLinkTarget } from "@/lib/markdown-live-preview";
+
+export type { WikiLinkTarget };
+
+type MarkdownNoteEditorProps = {
+  name: string;
+  defaultValue: string;
+  entityOptions: WikiLinkTarget[];
+};
+
+export default function MarkdownNoteEditor({ name, defaultValue, entityOptions }: MarkdownNoteEditorProps) {
+  const [value, setValue] = useState(defaultValue);
+
+  const extensions = useMemo(
+    () => [
+      markdown(),
+      autocompletion({ override: [wikiLinkCompletionSource(entityOptions)] }),
+      ...createLivePreviewExtension(entityOptions, (entityId) => {
+        window.dispatchEvent(new CustomEvent(EDIT_ENTITY_EVENT, { detail: { entityId } }));
+      }),
+    ],
+    // entityOptions is derived fresh from server data each render; re-creating
+    // extensions when its identity changes is correct, not wasteful -- CM6
+    // extensions are cheap to rebuild and this only happens on real data changes.
+    [entityOptions],
+  );
+
+  return (
+    <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+      Notes
+      <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-950/60 normal-case text-slate-100">
+        <CodeMirror
+          value={value}
+          height="200px"
+          theme="dark"
+          basicSetup={{ lineNumbers: false, foldGutter: false }}
+          extensions={extensions}
+          onChange={(nextValue) => setValue(nextValue)}
+        />
+      </div>
+      <input type="hidden" name={name} value={value} />
+    </label>
+  );
+}
