@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local dev process artifacts
 /.local/
+
+# worktrees (superpowers)
+.worktrees/

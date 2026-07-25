@@ -2,6 +2,8 @@
 
 - Actual text/story editor (beyond the entity note fields)
 - Settings menu: expose all visual settings in one configuration panel, including camera orbit speed and a global speed multiplier for entity motion
+- Claude integration: chat assistant that helps writers articulate ideas and can CRUD entity data directly
+- Git integration: back up/import a story's data via a git repo (leverage the git backup we already rely on)
 
 Done:
 - ~~Visual eye candy: comets whizzing by, asteroids drifting/tumbling~~ (ambient debris field: tumbling asteroids + comets with fading trails)
