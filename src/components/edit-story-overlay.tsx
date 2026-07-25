@@ -58,6 +58,9 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (event.defaultPrevented) {
+          return;
+        }
         setEditingId(null);
       }
     };

@@ -1,4 +1,4 @@
-import type { CompletionContext, CompletionResult } from "@codemirror/autocomplete";
+import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { RangeSetBuilder } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
@@ -32,7 +32,7 @@ const wikiLinkTheme = EditorView.baseTheme({
     padding: "0 4px",
     color: "#fca5a5",
     borderBottom: "1px dashed #f87171",
-    cursor: "pointer",
+    cursor: "default",
   },
 });
 
@@ -66,8 +66,7 @@ function buildDecorations(view: EditorView, labelSet: Set<string>): DecorationSe
           return; // active line shows raw markdown
         }
         if (isHeading) {
-          const markChild = node.node.getChild("HeaderMark");
-          if (markChild) {
+          for (const markChild of node.node.getChildren("HeaderMark")) {
             specs.push({ from: markChild.from, to: Math.min(markChild.to + 1, node.to), deco: hiddenMark });
           }
           specs.push({ from: node.from, to: node.to, deco: headingMark });
@@ -164,7 +163,28 @@ export function wikiLinkCompletionSource(entityOptions: WikiLinkTarget[]) {
     const options = entityOptions
       .filter((entity) => entity.label.toLowerCase().includes(query))
       .slice(0, 20)
-      .map((entity) => ({ label: entity.label, apply: `${entity.label}]]` }));
+      .map((entity) => ({
+        label: entity.label,
+        apply(view: EditorView, _completion: Completion, from: number, to: number) {
+          // basicSetup auto-closes `[[` with a matching `]]`, so if that pair
+          // is already sitting right after the cursor, don't insert another
+          // one -- just place the label and hop the cursor past the existing
+          // brackets. Otherwise (no pre-existing closing brackets) fall back
+          // to inserting the label plus `]]` ourselves.
+          const alreadyClosed = view.state.sliceDoc(to, to + 2) === "]]";
+          if (alreadyClosed) {
+            view.dispatch({
+              changes: { from, to, insert: entity.label },
+              selection: { anchor: from + entity.label.length + 2 },
+            });
+            return;
+          }
+          view.dispatch({
+            changes: { from, to, insert: `${entity.label}]]` },
+            selection: { anchor: from + entity.label.length + 2 },
+          });
+        },
+      }));
     return { from: match.from + 2, options, validFor: /^[^\]]*$/ };
   };
 }

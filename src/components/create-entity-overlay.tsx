@@ -73,6 +73,9 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && open) {
+        if (event.defaultPrevented) {
+          return;
+        }
         setOpen(false);
         setEditingId(null);
         return;
@@ -139,6 +142,7 @@ export default function CreateEntityOverlay({ stories, entities, edges, createEn
           </div>
         </div>
         <CreateEntityForm
+          key={editingId ?? "new"}
           formAction={editingEntity ? updateEntityAction : createEntityAction}
           stories={stories}
           entities={entities}

@@ -1,5 +1,12 @@
 export const WIKI_LINK_PATTERN = /\[\[([^\]]+)\]\]/g;
 
+// Reserved entity_edges.label for wiki-link-sourced edges -- kept distinct
+// from user-typed relationship labels (the "Connect entities" form) so
+// syncing never touches an edge it didn't create itself. Lives here (rather
+// than in actions.ts) so client components can import it too, since
+// actions.ts is a "use server" module.
+export const WIKI_LINK_LABEL = "linked";
+
 export function parseWikiLinks(notes: string): string[] {
   return [...notes.matchAll(WIKI_LINK_PATTERN)]
     .map((match) => match[1].trim())

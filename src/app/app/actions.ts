@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { asString, coerceType, coerceUnitInterval } from "@/lib/form";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { diffWikiLinkEdges, parseWikiLinks, resolveWikiLinkTargets } from "@/lib/wiki-links";
+import { diffWikiLinkEdges, parseWikiLinks, resolveWikiLinkTargets, WIKI_LINK_LABEL } from "@/lib/wiki-links";
 
 function fail(message: string): never {
   redirect(`/app?error=${encodeURIComponent(message)}`);
@@ -28,25 +28,34 @@ function nameFromTheme(theme: string) {
   return words.length < theme.length ? `${words}…` : words;
 }
 
-// Reserved entity_edges.label for wiki-link-sourced edges -- kept distinct
-// from user-typed relationship labels (the "Connect entities" form) so
-// syncing never touches an edge it didn't create itself.
-const WIKI_LINK_LABEL = "linked";
-
 async function syncWikiLinks(
   supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
   entityId: string,
   storyId: string,
   notes: string,
 ) {
-  const { data: siblings } = await supabase.from("entities").select("id, label").eq("story_id", storyId).neq("id", entityId);
-  const desiredTargetIds = resolveWikiLinkTargets(parseWikiLinks(notes), siblings ?? [], entityId);
-
-  const { data: existingEdges } = await supabase
+  const { data: siblings, error: siblingsError } = await supabase
+    .from("entities")
+    .select("id, label")
+    .eq("story_id", storyId)
+    .neq("id", entityId);
+  const { data: existingEdges, error: existingEdgesError } = await supabase
     .from("entity_edges")
     .select("target_id")
     .eq("source_id", entityId)
     .eq("label", WIKI_LINK_LABEL);
+
+  // If either read failed, `data` would come back null and `?? []` would
+  // silently treat that as "no siblings" / "no existing edges" -- which
+  // would make the diff below think every real edge should be deleted. Skip
+  // the sync entirely rather than risk destroying data; this isn't
+  // surfaced as a hard failure because a resync hiccup shouldn't block
+  // saving the entity's core fields.
+  if (siblingsError || existingEdgesError) {
+    return;
+  }
+
+  const desiredTargetIds = resolveWikiLinkTargets(parseWikiLinks(notes), siblings ?? [], entityId);
   const currentTargetIds = (existingEdges ?? []).map((edge) => edge.target_id as string);
 
   const { toDelete, toInsert } = diffWikiLinkEdges(currentTargetIds, desiredTargetIds);
@@ -245,6 +254,10 @@ export async function createEntityEdge(formData: FormData) {
 
   if (!sourceId || !targetId) {
     fail("Both entities are required to connect them.");
+  }
+
+  if (label && label.trim().toLowerCase() === WIKI_LINK_LABEL) {
+    fail("That relationship label is reserved for wiki-links.");
   }
 
   const { error } = await supabase.from("entity_edges").insert({

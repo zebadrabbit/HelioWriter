@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
+import { WIKI_LINK_LABEL } from "@/lib/wiki-links";
 
 type EdgeOption = { source_id: string; target_id: string; label: string | null };
 
@@ -60,6 +61,14 @@ export default function CreateEntityForm({ stories, entities, edges = [], formAc
     [entities, storyId, initialValues?.id],
   );
 
+  const entityOptions = useMemo(
+    () =>
+      entities
+        .filter((entity) => entity.story_id === storyId && entity.id !== initialValues?.id)
+        .map((entity) => ({ id: entity.id, label: entity.label })),
+    [entities, storyId, initialValues?.id],
+  );
+
   return (
     <form action={formAction} className="mt-3 grid gap-3">
       {isEditing && <input type="hidden" name="entity_id" value={initialValues!.id} />}
@@ -108,17 +117,11 @@ export default function CreateEntityForm({ stories, entities, edges = [], formAc
         />
       </label>
 
-      <MarkdownNoteEditor
-        name="notes"
-        defaultValue={initialValues?.notes ?? ""}
-        entityOptions={entities
-          .filter((entity) => entity.story_id === storyId && entity.id !== initialValues?.id)
-          .map((entity) => ({ id: entity.id, label: entity.label }))}
-      />
+      <MarkdownNoteEditor name="notes" defaultValue={initialValues?.notes ?? ""} entityOptions={entityOptions} />
 
       {initialValues && (() => {
         const backlinks = edges
-          .filter((edge) => edge.target_id === initialValues.id && edge.label === "linked")
+          .filter((edge) => edge.target_id === initialValues.id && edge.label === WIKI_LINK_LABEL)
           .map((edge) => entities.find((entity) => entity.id === edge.source_id))
           .filter((entity): entity is EntityOption => Boolean(entity));
         if (backlinks.length === 0) {
