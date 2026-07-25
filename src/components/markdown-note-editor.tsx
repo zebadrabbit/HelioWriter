@@ -18,6 +18,9 @@ type MarkdownNoteEditorProps = {
   onChange?: (value: string) => void;
   height?: string;
   onNavigateEntity?: (entityId: string) => void;
+  onCreateEditor?: (view: EditorView) => void;
+  readOnly?: boolean;
+  label?: string | false;
 };
 
 export default function MarkdownNoteEditor({
@@ -27,6 +30,9 @@ export default function MarkdownNoteEditor({
   onChange,
   height = "200px",
   onNavigateEntity,
+  onCreateEditor,
+  readOnly = false,
+  label = "Notes",
 }: MarkdownNoteEditorProps) {
   const [value, setValue] = useState(defaultValue);
 
@@ -51,14 +57,16 @@ export default function MarkdownNoteEditor({
 
   return (
     <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-      Notes
+      {label !== false && label}
       <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-950/60 normal-case text-slate-100">
         <CodeMirror
           value={value}
           height={height}
           theme="dark"
+          readOnly={readOnly}
           basicSetup={{ lineNumbers: false, foldGutter: false }}
           extensions={extensions}
+          onCreateEditor={onCreateEditor}
           onChange={(nextValue) => {
             setValue(nextValue);
             onChange?.(nextValue);
