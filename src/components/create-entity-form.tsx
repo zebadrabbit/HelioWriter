@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import EntityPropertyFields from "@/components/entity-property-fields";
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
 import { WIKI_LINK_LABEL } from "@/lib/wiki-links";
 
@@ -41,20 +42,9 @@ type CreateEntityFormProps = {
   initialValues?: EntityInitialValues;
 };
 
-function normalizeHexColor(value: string) {
-  const trimmed = value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-  return "#6aa3ff";
-}
-
 export default function CreateEntityForm({ stories, entities, edges = [], formAction, defaultStoryId, initialValues }: CreateEntityFormProps) {
   const isEditing = Boolean(initialValues);
   const [storyId, setStoryId] = useState(initialValues?.story_id ?? defaultStoryId ?? "");
-  const [color, setColor] = useState(initialValues?.color ?? "#6aa3ff");
-  const [relevance, setRelevance] = useState(String(initialValues?.relevance ?? 0.5));
-  const [scale, setScale] = useState(String(initialValues?.scale ?? 0.5));
 
   const parentCandidates = useMemo(
     () => entities.filter((entity) => entity.story_id === storyId && entity.id !== initialValues?.id),
@@ -92,18 +82,16 @@ export default function CreateEntityForm({ stories, entities, edges = [], formAc
         </select>
       </label>
 
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        Type
-        <select
-          name="type"
-          defaultValue={initialValues?.type ?? "character"}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
-        >
-          <option value="character">character</option>
-          <option value="plot">plot</option>
-          <option value="note">note</option>
-        </select>
-      </label>
+      <EntityPropertyFields
+        type={initialValues?.type ?? "character"}
+        tags={initialValues?.tags ?? []}
+        color={initialValues?.color ?? "#6aa3ff"}
+        relevance={initialValues?.relevance ?? 0.5}
+        scale={initialValues?.scale ?? 0.5}
+        parentId={initialValues?.parent_id ?? null}
+        parentCandidates={parentCandidates}
+        parentDisabled={!storyId}
+      />
 
       <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
         Name
@@ -138,86 +126,6 @@ export default function CreateEntityForm({ stories, entities, edges = [], formAc
           </div>
         );
       })()}
-
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        Tags
-        <input
-          name="tags"
-          placeholder="Comma separated"
-          defaultValue={initialValues?.tags.join(", ")}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
-        />
-      </label>
-
-      <div className="grid grid-cols-[auto_1fr] gap-3">
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Color
-          <input
-            type="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            className="h-10 w-14 rounded border border-slate-700 bg-slate-900 p-1"
-            aria-label="Entity color picker"
-          />
-        </label>
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Hex
-          <input
-            name="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            onBlur={(event) => setColor(normalizeHexColor(event.target.value))}
-            placeholder="#6aa3ff"
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-          />
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Relevance to theme
-          <input
-            type="range"
-            name="relevance"
-            min="0"
-            max="1"
-            step="0.05"
-            value={relevance}
-            onChange={(event) => setRelevance(event.target.value)}
-          />
-        </label>
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Importance (scale)
-          <input
-            type="range"
-            name="scale"
-            min="0"
-            max="1"
-            step="0.05"
-            value={scale}
-            onChange={(event) => setScale(event.target.value)}
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-1">
-        <select
-          name="parent_id"
-          disabled={!storyId}
-          defaultValue={initialValues?.parent_id ?? ""}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:border-slate-500"
-        >
-          <option value="">No parent</option>
-          {parentCandidates.map((entity) => (
-            <option key={entity.id} value={entity.id}>
-              {entity.label} ({entity.type})
-            </option>
-          ))}
-        </select>
-        <p className="text-xs text-slate-500">
-          Setting a parent renders this entity as a moon orbiting it (e.g. a subplot orbiting its plot).
-        </p>
-      </div>
 
       <button
         type="submit"
