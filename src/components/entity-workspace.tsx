@@ -363,7 +363,7 @@ function EntityWorkspacePane({
           </div>
         )}
       </div>
-      <div className="grid w-72 shrink-0 gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
+      <div className="grid w-72 shrink-0 self-start gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
         <EntityPropertyFields
           type={entity.type}
           tags={entity.tags}
