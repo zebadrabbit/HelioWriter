@@ -21,7 +21,7 @@ export type StoryInitialValues = {
 
 type EditStoryOverlayProps = {
   stories: StoryInitialValues[];
-  entities: (ExportEntity & { story_id: string; color: string; scale: number })[];
+  entities: (ExportEntity & { story_id: string; color: string; scale: number; character_sheet: string; created_at: string })[];
   edges: ExportEdge[];
   updateStoryAction: (formData: FormData) => void | Promise<void>;
   updateEntityAction: (formData: FormData) => void | Promise<void>;

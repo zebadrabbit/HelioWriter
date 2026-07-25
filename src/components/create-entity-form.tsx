@@ -26,6 +26,8 @@ export type EntityInitialValues = {
   type: string;
   label: string;
   notes: string;
+  character_sheet: string;
+  created_at: string;
   tags: string[];
   color: string;
   parent_id: string | null;

@@ -36,6 +36,8 @@ type EntityRecord = {
   type: string;
   label: string;
   notes: string;
+  character_sheet: string;
+  created_at: string;
   tags: string[];
   status: string;
   color: string;
@@ -77,7 +79,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
 
   const { data: entitiesRaw } = await supabase
     .from("entities")
-    .select("id, story_id, parent_id, type, label, notes, tags, status, color, relevance, scale, updated_at")
+    .select("id, story_id, parent_id, type, label, notes, character_sheet, created_at, tags, status, color, relevance, scale, updated_at")
     .order("updated_at", { ascending: false });
 
   const { data: edgesRaw } = await supabase.from("entity_edges").select("id, source_id, target_id, label");

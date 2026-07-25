@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { asString, coerceType, coerceUnitInterval } from "@/lib/form";
+import { defaultCharacterSheet } from "@/lib/character-sheet-template";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { diffWikiLinkEdges, parseWikiLinks, resolveWikiLinkTargets, WIKI_LINK_LABEL } from "@/lib/wiki-links";
 
@@ -154,6 +155,7 @@ export async function createEntity(formData: FormData) {
   const type = coerceType(asString(formData.get("type")));
   const label = asString(formData.get("label"));
   const notes = asString(formData.get("notes"));
+  const characterSheet = defaultCharacterSheet(type);
   const tags = asString(formData.get("tags"))
     .split(",")
     .map((tag) => tag.trim())
@@ -175,6 +177,7 @@ export async function createEntity(formData: FormData) {
       type,
       label,
       notes,
+      character_sheet: characterSheet,
       tags,
       color,
       parent_id: parentId,
@@ -201,6 +204,7 @@ export async function updateEntity(formData: FormData) {
   const type = coerceType(asString(formData.get("type")));
   const label = asString(formData.get("label"));
   const notes = asString(formData.get("notes"));
+  const characterSheetRaw = formData.get("character_sheet");
   const tags = asString(formData.get("tags"))
     .split(",")
     .map((tag) => tag.trim())
@@ -214,10 +218,12 @@ export async function updateEntity(formData: FormData) {
     fail("Missing entity id, story, or name.");
   }
 
-  const { error } = await supabase
-    .from("entities")
-    .update({ type, label, notes, tags, color, parent_id: parentId, relevance, scale })
-    .eq("id", entityId);
+  const update: Record<string, unknown> = { type, label, notes, tags, color, parent_id: parentId, relevance, scale };
+  if (characterSheetRaw !== null) {
+    update.character_sheet = asString(characterSheetRaw);
+  }
+
+  const { error } = await supabase.from("entities").update(update).eq("id", entityId);
 
   if (error) {
     fail(`Could not update entity: ${error.message}`);
