@@ -14,9 +14,11 @@ type MarkdownNoteEditorProps = {
   name: string;
   defaultValue: string;
   entityOptions: WikiLinkTarget[];
+  onChange?: (value: string) => void;
+  height?: string;
 };
 
-export default function MarkdownNoteEditor({ name, defaultValue, entityOptions }: MarkdownNoteEditorProps) {
+export default function MarkdownNoteEditor({ name, defaultValue, entityOptions, onChange, height = "200px" }: MarkdownNoteEditorProps) {
   const [value, setValue] = useState(defaultValue);
 
   const extensions = useMemo(
@@ -39,11 +41,14 @@ export default function MarkdownNoteEditor({ name, defaultValue, entityOptions }
       <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-950/60 normal-case text-slate-100">
         <CodeMirror
           value={value}
-          height="200px"
+          height={height}
           theme="dark"
           basicSetup={{ lineNumbers: false, foldGutter: false }}
           extensions={extensions}
-          onChange={(nextValue) => setValue(nextValue)}
+          onChange={(nextValue) => {
+            setValue(nextValue);
+            onChange?.(nextValue);
+          }}
         />
       </div>
       <input type="hidden" name={name} value={value} />
