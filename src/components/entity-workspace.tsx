@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+
+import type { EditorView } from "@codemirror/view";
 
 import EntityPropertyFields from "@/components/entity-property-fields";
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
+import MarkdownToolbar from "@/components/markdown-toolbar";
 import StoryPropertyFields from "@/components/story-property-fields";
 import { getBacklinks, getManualRelationships, type RelationshipEdge } from "@/lib/entity-relationships";
 
@@ -255,6 +258,7 @@ function EntityWorkspacePane({
 }) {
   const backlinks = getBacklinks(entity.id, edges, entities);
   const manualRelationships = getManualRelationships(entity.id, edges, entities);
+  const notesViewRef = useRef<EditorView | null>(null);
 
   return (
     <form action={updateEntityAction} onSubmit={onSave} className="flex flex-1 overflow-hidden">
@@ -285,15 +289,21 @@ function EntityWorkspacePane({
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1">
-          <MarkdownNoteEditor
-            name="notes"
-            defaultValue={entity.notes}
-            entityOptions={entityOptions}
-            height="100%"
-            onChange={onNotesChange}
-            onNavigateEntity={onNavigateEntity}
-          />
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <MarkdownToolbar viewRef={notesViewRef} />
+          <div className="min-h-0 flex-1">
+            <MarkdownNoteEditor
+              name="notes"
+              defaultValue={entity.notes}
+              entityOptions={entityOptions}
+              height="100%"
+              onChange={onNotesChange}
+              onNavigateEntity={onNavigateEntity}
+              onCreateEditor={(view) => {
+                notesViewRef.current = view;
+              }}
+            />
+          </div>
         </div>
       </div>
       <div className="grid w-72 shrink-0 gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
