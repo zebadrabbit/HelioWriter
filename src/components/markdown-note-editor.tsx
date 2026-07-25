@@ -16,9 +16,17 @@ type MarkdownNoteEditorProps = {
   entityOptions: WikiLinkTarget[];
   onChange?: (value: string) => void;
   height?: string;
+  onNavigateEntity?: (entityId: string) => void;
 };
 
-export default function MarkdownNoteEditor({ name, defaultValue, entityOptions, onChange, height = "200px" }: MarkdownNoteEditorProps) {
+export default function MarkdownNoteEditor({
+  name,
+  defaultValue,
+  entityOptions,
+  onChange,
+  height = "200px",
+  onNavigateEntity,
+}: MarkdownNoteEditorProps) {
   const [value, setValue] = useState(defaultValue);
 
   const extensions = useMemo(
@@ -26,13 +34,17 @@ export default function MarkdownNoteEditor({ name, defaultValue, entityOptions, 
       markdown(),
       autocompletion({ override: [wikiLinkCompletionSource(entityOptions)] }),
       ...createLivePreviewExtension(entityOptions, (entityId) => {
-        window.dispatchEvent(new CustomEvent(EDIT_ENTITY_EVENT, { detail: { entityId } }));
+        if (onNavigateEntity) {
+          onNavigateEntity(entityId);
+        } else {
+          window.dispatchEvent(new CustomEvent(EDIT_ENTITY_EVENT, { detail: { entityId } }));
+        }
       }),
     ],
     // entityOptions is derived fresh from server data each render; re-creating
     // extensions when its identity changes is correct, not wasteful -- CM6
     // extensions are cheap to rebuild and this only happens on real data changes.
-    [entityOptions],
+    [entityOptions, onNavigateEntity],
   );
 
   return (

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import EntityPropertyFields from "@/components/entity-property-fields";
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
-import { WIKI_LINK_LABEL } from "@/lib/wiki-links";
+import { getBacklinks } from "@/lib/entity-relationships";
 
 type EdgeOption = { source_id: string; target_id: string; label: string | null };
 
@@ -108,10 +108,7 @@ export default function CreateEntityForm({ stories, entities, edges = [], formAc
       <MarkdownNoteEditor name="notes" defaultValue={initialValues?.notes ?? ""} entityOptions={entityOptions} />
 
       {initialValues && (() => {
-        const backlinks = edges
-          .filter((edge) => edge.target_id === initialValues.id && edge.label === WIKI_LINK_LABEL)
-          .map((edge) => entities.find((entity) => entity.id === edge.source_id))
-          .filter((entity): entity is EntityOption => Boolean(entity));
+        const backlinks = getBacklinks(initialValues.id, edges, entities);
         if (backlinks.length === 0) {
           return null;
         }

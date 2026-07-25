@@ -91,7 +91,15 @@ export default function EntityWorkspace({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-slate-950">
+    <div
+      className="fixed inset-0 z-50 flex bg-slate-950"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          requestCollapse();
+        }
+      }}
+    >
       <nav className="w-56 shrink-0 overflow-y-auto border-r border-slate-800 bg-slate-900/60 p-3">
         <button
           type="button"
@@ -130,6 +138,7 @@ export default function EntityWorkspace({
             onNotesChange={() => setNotesDirty(true)}
             onSave={() => setNotesDirty(false)}
             onCollapse={requestCollapse}
+            onNavigateEntity={(entityId) => requestSelect({ kind: "entity", id: entityId })}
           />
         ) : selectedEntity ? (
           <EntityWorkspacePane
@@ -142,6 +151,7 @@ export default function EntityWorkspace({
             onNotesChange={() => setNotesDirty(true)}
             onSave={() => setNotesDirty(false)}
             onCollapse={requestCollapse}
+            onNavigateEntity={(entityId) => requestSelect({ kind: "entity", id: entityId })}
           />
         ) : null}
       </div>
@@ -156,6 +166,7 @@ function StoryWorkspacePane({
   onNotesChange,
   onSave,
   onCollapse,
+  onNavigateEntity,
 }: {
   story: WorkspaceStory;
   entityOptions: Array<{ id: string; label: string }>;
@@ -163,6 +174,7 @@ function StoryWorkspacePane({
   onNotesChange: () => void;
   onSave: () => void;
   onCollapse: () => void;
+  onNavigateEntity: (entityId: string) => void;
 }) {
   return (
     <form action={updateStoryAction} onSubmit={onSave} className="flex flex-1 overflow-hidden">
@@ -201,7 +213,14 @@ function StoryWorkspacePane({
           className="rounded-lg border border-slate-700 bg-slate-950/60 px-4 py-3 text-sm text-slate-100 outline-none focus:border-cyan-300/60"
         />
         <div className="min-h-0 flex-1">
-          <MarkdownNoteEditor name="notes" defaultValue={story.notes} entityOptions={entityOptions} height="100%" onChange={onNotesChange} />
+          <MarkdownNoteEditor
+            name="notes"
+            defaultValue={story.notes}
+            entityOptions={entityOptions}
+            height="100%"
+            onChange={onNotesChange}
+            onNavigateEntity={onNavigateEntity}
+          />
         </div>
       </div>
       <div className="grid w-72 shrink-0 gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
@@ -221,6 +240,7 @@ function EntityWorkspacePane({
   onNotesChange,
   onSave,
   onCollapse,
+  onNavigateEntity,
 }: {
   entity: WorkspaceEntity;
   entities: WorkspaceEntity[];
@@ -231,6 +251,7 @@ function EntityWorkspacePane({
   onNotesChange: () => void;
   onSave: () => void;
   onCollapse: () => void;
+  onNavigateEntity: (entityId: string) => void;
 }) {
   const backlinks = getBacklinks(entity.id, edges, entities);
   const manualRelationships = getManualRelationships(entity.id, edges, entities);
@@ -265,7 +286,14 @@ function EntityWorkspacePane({
           </div>
         </div>
         <div className="min-h-0 flex-1">
-          <MarkdownNoteEditor name="notes" defaultValue={entity.notes} entityOptions={entityOptions} height="100%" onChange={onNotesChange} />
+          <MarkdownNoteEditor
+            name="notes"
+            defaultValue={entity.notes}
+            entityOptions={entityOptions}
+            height="100%"
+            onChange={onNotesChange}
+            onNavigateEntity={onNavigateEntity}
+          />
         </div>
       </div>
       <div className="grid w-72 shrink-0 gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
