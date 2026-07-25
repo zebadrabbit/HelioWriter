@@ -168,6 +168,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
         updateEntityAction={updateEntity}
         stories={stories.map((story) => ({ id: story.id, name: story.name }))}
         entities={entities}
+        edges={edges}
       />
       <EditStoryOverlay stories={stories} entities={entities} edges={edges} updateStoryAction={updateStory} />
     </>

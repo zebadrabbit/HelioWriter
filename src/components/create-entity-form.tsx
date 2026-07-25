@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 
+import MarkdownNoteEditor from "@/components/markdown-note-editor";
+
+type EdgeOption = { source_id: string; target_id: string; label: string | null };
+
 type StoryOption = {
   id: string;
   name: string;
@@ -30,6 +34,7 @@ export type EntityInitialValues = {
 type CreateEntityFormProps = {
   stories: StoryOption[];
   entities: EntityOption[];
+  edges?: EdgeOption[];
   formAction: (formData: FormData) => void | Promise<void>;
   defaultStoryId?: string;
   initialValues?: EntityInitialValues;
@@ -43,7 +48,7 @@ function normalizeHexColor(value: string) {
   return "#6aa3ff";
 }
 
-export default function CreateEntityForm({ stories, entities, formAction, defaultStoryId, initialValues }: CreateEntityFormProps) {
+export default function CreateEntityForm({ stories, entities, edges = [], formAction, defaultStoryId, initialValues }: CreateEntityFormProps) {
   const isEditing = Boolean(initialValues);
   const [storyId, setStoryId] = useState(initialValues?.story_id ?? defaultStoryId ?? "");
   const [color, setColor] = useState(initialValues?.color ?? "#6aa3ff");
@@ -103,16 +108,33 @@ export default function CreateEntityForm({ stories, entities, formAction, defaul
         />
       </label>
 
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        Notes
-        <textarea
-          name="notes"
-          placeholder="Notes / description"
-          rows={3}
-          defaultValue={initialValues?.notes}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
-        />
-      </label>
+      <MarkdownNoteEditor
+        name="notes"
+        defaultValue={initialValues?.notes ?? ""}
+        entityOptions={entities
+          .filter((entity) => entity.story_id === storyId && entity.id !== initialValues?.id)
+          .map((entity) => ({ id: entity.id, label: entity.label }))}
+      />
+
+      {initialValues && (() => {
+        const backlinks = edges
+          .filter((edge) => edge.target_id === initialValues.id && edge.label === "linked")
+          .map((edge) => entities.find((entity) => entity.id === edge.source_id))
+          .filter((entity): entity is EntityOption => Boolean(entity));
+        if (backlinks.length === 0) {
+          return null;
+        }
+        return (
+          <div className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
+            <span>Linked from</span>
+            <ul className="grid gap-0.5 normal-case text-slate-300">
+              {backlinks.map((entity) => (
+                <li key={entity.id}>{entity.label}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
         Tags

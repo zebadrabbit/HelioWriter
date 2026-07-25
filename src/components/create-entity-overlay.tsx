@@ -10,9 +10,12 @@ export const EDIT_ENTITY_EVENT = "helio-writer:edit-entity";
 
 type StoryOption = { id: string; name: string };
 
+type EdgeOption = { source_id: string; target_id: string; label: string | null };
+
 type CreateEntityOverlayProps = {
   stories: StoryOption[];
   entities: EntityInitialValues[];
+  edges: EdgeOption[];
   createEntityAction: (formData: FormData) => void | Promise<void>;
   updateEntityAction: (formData: FormData) => void | Promise<void>;
 };
@@ -40,7 +43,7 @@ function isTypingTarget(target: EventTarget | null) {
   return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
 }
 
-export default function CreateEntityOverlay({ stories, entities, createEntityAction, updateEntityAction }: CreateEntityOverlayProps) {
+export default function CreateEntityOverlay({ stories, entities, edges, createEntityAction, updateEntityAction }: CreateEntityOverlayProps) {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -139,6 +142,7 @@ export default function CreateEntityOverlay({ stories, entities, createEntityAct
           formAction={editingEntity ? updateEntityAction : createEntityAction}
           stories={stories}
           entities={entities}
+          edges={edges}
           defaultStoryId={stories.length === 1 ? stories[0].id : undefined}
           initialValues={editingEntity}
         />
