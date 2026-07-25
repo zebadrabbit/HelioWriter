@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { OPEN_EVENT } from "helioverse";
 
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
+import StoryPropertyFields from "@/components/story-property-fields";
 import { buildStoryMarkdown, type ExportEdge, type ExportEntity } from "@/lib/export-story";
 
 export type StoryInitialValues = {
@@ -33,14 +34,6 @@ function downloadMarkdown(story: StoryInitialValues, entities: ExportEntity[], e
   anchor.download = `${story.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-beat-sheet.md`;
   anchor.click();
   URL.revokeObjectURL(url);
-}
-
-function normalizeHexColor(value: string) {
-  const trimmed = value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-  return "#6aa3ff";
 }
 
 export default function EditStoryOverlay({ stories, entities, edges, updateStoryAction }: EditStoryOverlayProps) {
@@ -136,9 +129,6 @@ function StoryForm({
   entities: Array<{ id: string; label: string }>;
   updateStoryAction: EditStoryOverlayProps["updateStoryAction"];
 }) {
-  const [color, setColor] = useState(story.color);
-  const [bloomIntensity, setBloomIntensity] = useState(story.bloom_intensity);
-
   return (
     <form action={updateStoryAction} className="mt-4 grid gap-3">
       <input type="hidden" name="story_id" value={story.id} />
@@ -166,59 +156,7 @@ function StoryForm({
 
       <MarkdownNoteEditor name="notes" defaultValue={story.notes} entityOptions={entities} />
 
-      <div className="grid grid-cols-[auto_1fr] gap-3">
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Color
-          <input
-            type="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            className="h-10 w-14 rounded border border-slate-700 bg-slate-900 p-1"
-            aria-label="Story color picker"
-          />
-        </label>
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Hex
-          <input
-            name="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            onBlur={(event) => setColor(normalizeHexColor(event.target.value))}
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-          />
-        </label>
-      </div>
-
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        <span className="flex items-center justify-between normal-case">
-          <span>Star bloom</span>
-          <span className="text-slate-500">{bloomIntensity.toFixed(1)}x</span>
-        </span>
-        <input
-          type="range"
-          name="bloom_intensity"
-          min={0.2}
-          max={3}
-          step={0.1}
-          value={bloomIntensity}
-          onChange={(event) => setBloomIntensity(Number(event.target.value))}
-          className="accent-sky-400"
-        />
-      </label>
-
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        Status
-        <select
-          name="status"
-          defaultValue={story.status}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
-        >
-          <option value="active">active</option>
-          <option value="paused">paused</option>
-          <option value="discovery">discovery</option>
-          <option value="complete">complete</option>
-        </select>
-      </label>
+      <StoryPropertyFields color={story.color} bloomIntensity={story.bloom_intensity} status={story.status} />
 
       <button
         type="submit"
