@@ -11,9 +11,10 @@ type BeatSheetViewProps = {
   entities: BeatSheetEntity[];
   edges: RelationshipEdge[];
   entityOptions: WikiLinkTarget[];
+  onNavigateEntity: (entityId: string) => void;
 };
 
-export default function BeatSheetView({ storyId, entities, edges, entityOptions }: BeatSheetViewProps) {
+export default function BeatSheetView({ storyId, entities, edges, entityOptions, onNavigateEntity }: BeatSheetViewProps) {
   const plotEntities = entities
     .filter((entity) => entity.story_id === storyId && entity.type === "plot")
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -35,6 +36,7 @@ export default function BeatSheetView({ storyId, entities, edges, entityOptions 
             name={`beat_${beat.id}`}
             defaultValue={beat.notes}
             entityOptions={entityOptions}
+            onNavigateEntity={onNavigateEntity}
             readOnly
             label={false}
           />

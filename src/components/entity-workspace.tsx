@@ -151,6 +151,7 @@ export default function EntityWorkspace({
             entity={selectedEntity}
             entities={entities}
             entityOptions={entityPaneOptions}
+            allEntityOptions={entityOptions}
             parentCandidates={parentCandidates}
             edges={edges}
             updateEntityAction={updateEntityAction}
@@ -240,6 +241,7 @@ function EntityWorkspacePane({
   entity,
   entities,
   entityOptions,
+  allEntityOptions,
   parentCandidates,
   edges,
   updateEntityAction,
@@ -251,6 +253,7 @@ function EntityWorkspacePane({
   entity: WorkspaceEntity;
   entities: WorkspaceEntity[];
   entityOptions: Array<{ id: string; label: string }>;
+  allEntityOptions: Array<{ id: string; label: string }>;
   parentCandidates: WorkspaceEntity[];
   edges: RelationshipEdge[];
   updateEntityAction: (formData: FormData) => void | Promise<void>;
@@ -359,11 +362,17 @@ function EntityWorkspacePane({
 
         {isCharacter && activeTab === "beats" && (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <BeatSheetView storyId={entity.story_id} entities={entities} edges={edges} entityOptions={entityOptions} />
+            <BeatSheetView
+              storyId={entity.story_id}
+              entities={entities}
+              edges={edges}
+              entityOptions={allEntityOptions}
+              onNavigateEntity={onNavigateEntity}
+            />
           </div>
         )}
       </div>
-      <div className="grid w-72 shrink-0 self-start gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
+      <div className="grid w-72 shrink-0 self-start max-h-full gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
         <EntityPropertyFields
           type={entity.type}
           tags={entity.tags}

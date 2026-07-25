@@ -73,7 +73,7 @@ export default function MarkdownNoteEditor({
           }}
         />
       </div>
-      <input type="hidden" name={name} value={value} />
+      {!readOnly && <input type="hidden" name={name} value={value} />}
     </label>
   );
 }
