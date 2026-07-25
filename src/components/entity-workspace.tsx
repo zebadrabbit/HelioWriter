@@ -71,11 +71,23 @@ export default function EntityWorkspace({
     setSelection(next);
   };
 
+  const requestCollapse = () => {
+    if (notesDirty && !window.confirm("Discard unsaved changes to this note?")) {
+      return;
+    }
+    onCollapse();
+  };
+
   const entityOptions = useMemo(() => entities.map((entity) => ({ id: entity.id, label: entity.label })), [entities]);
 
   const parentCandidates = useMemo(
     () => entities.filter((entity) => entity.id !== selectedEntity?.id),
     [entities, selectedEntity?.id],
+  );
+
+  const entityPaneOptions = useMemo(
+    () => entityOptions.filter((option) => option.id !== selectedEntity?.id),
+    [entityOptions, selectedEntity?.id],
   );
 
   return (
@@ -116,18 +128,20 @@ export default function EntityWorkspace({
             entityOptions={entityOptions}
             updateStoryAction={updateStoryAction}
             onNotesChange={() => setNotesDirty(true)}
-            onCollapse={onCollapse}
+            onSave={() => setNotesDirty(false)}
+            onCollapse={requestCollapse}
           />
         ) : selectedEntity ? (
           <EntityWorkspacePane
             entity={selectedEntity}
             entities={entities}
-            entityOptions={entityOptions.filter((option) => option.id !== selectedEntity.id)}
+            entityOptions={entityPaneOptions}
             parentCandidates={parentCandidates}
             edges={edges}
             updateEntityAction={updateEntityAction}
             onNotesChange={() => setNotesDirty(true)}
-            onCollapse={onCollapse}
+            onSave={() => setNotesDirty(false)}
+            onCollapse={requestCollapse}
           />
         ) : null}
       </div>
@@ -140,16 +154,18 @@ function StoryWorkspacePane({
   entityOptions,
   updateStoryAction,
   onNotesChange,
+  onSave,
   onCollapse,
 }: {
   story: WorkspaceStory;
   entityOptions: Array<{ id: string; label: string }>;
   updateStoryAction: (formData: FormData) => void | Promise<void>;
   onNotesChange: () => void;
+  onSave: () => void;
   onCollapse: () => void;
 }) {
   return (
-    <form action={updateStoryAction} className="flex flex-1 overflow-hidden">
+    <form action={updateStoryAction} onSubmit={onSave} className="flex flex-1 overflow-hidden">
       <input type="hidden" name="story_id" value={story.id} />
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-6">
         <div className="flex items-center justify-between gap-3">
@@ -203,6 +219,7 @@ function EntityWorkspacePane({
   edges,
   updateEntityAction,
   onNotesChange,
+  onSave,
   onCollapse,
 }: {
   entity: WorkspaceEntity;
@@ -212,13 +229,14 @@ function EntityWorkspacePane({
   edges: RelationshipEdge[];
   updateEntityAction: (formData: FormData) => void | Promise<void>;
   onNotesChange: () => void;
+  onSave: () => void;
   onCollapse: () => void;
 }) {
   const backlinks = getBacklinks(entity.id, edges, entities);
   const manualRelationships = getManualRelationships(entity.id, edges, entities);
 
   return (
-    <form action={updateEntityAction} className="flex flex-1 overflow-hidden">
+    <form action={updateEntityAction} onSubmit={onSave} className="flex flex-1 overflow-hidden">
       <input type="hidden" name="entity_id" value={entity.id} />
       <input type="hidden" name="story_id" value={entity.story_id} />
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-6">
