@@ -14,9 +14,19 @@ type MarkdownNoteEditorProps = {
   name: string;
   defaultValue: string;
   entityOptions: WikiLinkTarget[];
+  onChange?: (value: string) => void;
+  height?: string;
+  onNavigateEntity?: (entityId: string) => void;
 };
 
-export default function MarkdownNoteEditor({ name, defaultValue, entityOptions }: MarkdownNoteEditorProps) {
+export default function MarkdownNoteEditor({
+  name,
+  defaultValue,
+  entityOptions,
+  onChange,
+  height = "200px",
+  onNavigateEntity,
+}: MarkdownNoteEditorProps) {
   const [value, setValue] = useState(defaultValue);
 
   const extensions = useMemo(
@@ -24,13 +34,17 @@ export default function MarkdownNoteEditor({ name, defaultValue, entityOptions }
       markdown(),
       autocompletion({ override: [wikiLinkCompletionSource(entityOptions)] }),
       ...createLivePreviewExtension(entityOptions, (entityId) => {
-        window.dispatchEvent(new CustomEvent(EDIT_ENTITY_EVENT, { detail: { entityId } }));
+        if (onNavigateEntity) {
+          onNavigateEntity(entityId);
+        } else {
+          window.dispatchEvent(new CustomEvent(EDIT_ENTITY_EVENT, { detail: { entityId } }));
+        }
       }),
     ],
     // entityOptions is derived fresh from server data each render; re-creating
     // extensions when its identity changes is correct, not wasteful -- CM6
     // extensions are cheap to rebuild and this only happens on real data changes.
-    [entityOptions],
+    [entityOptions, onNavigateEntity],
   );
 
   return (
@@ -39,11 +53,14 @@ export default function MarkdownNoteEditor({ name, defaultValue, entityOptions }
       <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-950/60 normal-case text-slate-100">
         <CodeMirror
           value={value}
-          height="200px"
+          height={height}
           theme="dark"
           basicSetup={{ lineNumbers: false, foldGutter: false }}
           extensions={extensions}
-          onChange={(nextValue) => setValue(nextValue)}
+          onChange={(nextValue) => {
+            setValue(nextValue);
+            onChange?.(nextValue);
+          }}
         />
       </div>
       <input type="hidden" name={name} value={value} />

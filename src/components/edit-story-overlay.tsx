@@ -4,7 +4,9 @@ import { Download, Maximize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { OPEN_EVENT } from "helioverse";
 
+import EntityWorkspace from "@/components/entity-workspace";
 import MarkdownNoteEditor from "@/components/markdown-note-editor";
+import StoryPropertyFields from "@/components/story-property-fields";
 import { buildStoryMarkdown, type ExportEdge, type ExportEntity } from "@/lib/export-story";
 
 export type StoryInitialValues = {
@@ -19,9 +21,10 @@ export type StoryInitialValues = {
 
 type EditStoryOverlayProps = {
   stories: StoryInitialValues[];
-  entities: (ExportEntity & { story_id: string })[];
+  entities: (ExportEntity & { story_id: string; color: string; scale: number })[];
   edges: ExportEdge[];
   updateStoryAction: (formData: FormData) => void | Promise<void>;
+  updateEntityAction: (formData: FormData) => void | Promise<void>;
 };
 
 function downloadMarkdown(story: StoryInitialValues, entities: ExportEntity[], edges: ExportEdge[]) {
@@ -35,16 +38,9 @@ function downloadMarkdown(story: StoryInitialValues, entities: ExportEntity[], e
   URL.revokeObjectURL(url);
 }
 
-function normalizeHexColor(value: string) {
-  const trimmed = value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-  return "#6aa3ff";
-}
-
-export default function EditStoryOverlay({ stories, entities, edges, updateStoryAction }: EditStoryOverlayProps) {
+export default function EditStoryOverlay({ stories, entities, edges, updateStoryAction, updateEntityAction }: EditStoryOverlayProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const onOpenTarget = (event: Event) => {
@@ -62,6 +58,7 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
           return;
         }
         setEditingId(null);
+        setExpanded(false);
       }
     };
 
@@ -83,6 +80,21 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
   const storyEntityIds = new Set(storyEntities.map((entity) => entity.id));
   const storyEdges = edges.filter((edge) => storyEntityIds.has(edge.source_id) && storyEntityIds.has(edge.target_id));
 
+  if (expanded) {
+    return (
+      <EntityWorkspace
+        key={story.id}
+        story={story}
+        entities={storyEntities}
+        edges={storyEdges}
+        initialSelection={{ kind: "story" }}
+        updateEntityAction={updateEntityAction}
+        updateStoryAction={updateStoryAction}
+        onCollapse={() => setExpanded(false)}
+      />
+    );
+  }
+
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm">
       <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900/90 p-6 shadow-2xl">
@@ -103,16 +115,19 @@ export default function EditStoryOverlay({ stories, entities, edges, updateStory
             </button>
             <button
               type="button"
-              disabled
-              className="cursor-not-allowed rounded-full p-1.5 text-slate-600"
-              aria-label="Open full editor (coming soon)"
-              title="Open full editor — this will grow into the hub for the whole story"
+              onClick={() => setExpanded(true)}
+              className="rounded-full p-1.5 text-slate-400 transition hover:text-slate-100"
+              aria-label="Open full editor"
+              title="Open full editor"
             >
               <Maximize2 className="h-4 w-4" aria-hidden />
             </button>
             <button
               type="button"
-              onClick={() => setEditingId(null)}
+              onClick={() => {
+                setEditingId(null);
+                setExpanded(false);
+              }}
               className="rounded-full px-2 py-1 text-slate-400 transition hover:text-slate-100"
               aria-label="Close"
             >
@@ -136,9 +151,6 @@ function StoryForm({
   entities: Array<{ id: string; label: string }>;
   updateStoryAction: EditStoryOverlayProps["updateStoryAction"];
 }) {
-  const [color, setColor] = useState(story.color);
-  const [bloomIntensity, setBloomIntensity] = useState(story.bloom_intensity);
-
   return (
     <form action={updateStoryAction} className="mt-4 grid gap-3">
       <input type="hidden" name="story_id" value={story.id} />
@@ -166,59 +178,7 @@ function StoryForm({
 
       <MarkdownNoteEditor name="notes" defaultValue={story.notes} entityOptions={entities} />
 
-      <div className="grid grid-cols-[auto_1fr] gap-3">
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Color
-          <input
-            type="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            className="h-10 w-14 rounded border border-slate-700 bg-slate-900 p-1"
-            aria-label="Story color picker"
-          />
-        </label>
-        <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-          Hex
-          <input
-            name="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            onBlur={(event) => setColor(normalizeHexColor(event.target.value))}
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-slate-500"
-          />
-        </label>
-      </div>
-
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        <span className="flex items-center justify-between normal-case">
-          <span>Star bloom</span>
-          <span className="text-slate-500">{bloomIntensity.toFixed(1)}x</span>
-        </span>
-        <input
-          type="range"
-          name="bloom_intensity"
-          min={0.2}
-          max={3}
-          step={0.1}
-          value={bloomIntensity}
-          onChange={(event) => setBloomIntensity(Number(event.target.value))}
-          className="accent-sky-400"
-        />
-      </label>
-
-      <label className="grid gap-1 text-xs uppercase tracking-[0.14em] text-slate-400">
-        Status
-        <select
-          name="status"
-          defaultValue={story.status}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm normal-case text-slate-100 outline-none focus:border-slate-500"
-        >
-          <option value="active">active</option>
-          <option value="paused">paused</option>
-          <option value="discovery">discovery</option>
-          <option value="complete">complete</option>
-        </select>
-      </label>
+      <StoryPropertyFields color={story.color} bloomIntensity={story.bloom_intensity} status={story.status} />
 
       <button
         type="submit"
