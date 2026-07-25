@@ -16,6 +16,8 @@ type WorkspaceEntity = {
   type: string;
   label: string;
   notes: string;
+  character_sheet: string;
+  created_at: string;
   tags: string[];
   color: string;
   parent_id: string | null;
@@ -259,6 +261,9 @@ function EntityWorkspacePane({
   const backlinks = getBacklinks(entity.id, edges, entities);
   const manualRelationships = getManualRelationships(entity.id, edges, entities);
   const notesViewRef = useRef<EditorView | null>(null);
+  const characterSheetViewRef = useRef<EditorView | null>(null);
+  const [activeTab, setActiveTab] = useState<"notes" | "beats" | "character">("notes");
+  const isCharacter = entity.type === "character";
 
   return (
     <form action={updateEntityAction} onSubmit={onSave} className="flex flex-1 overflow-hidden">
@@ -289,7 +294,31 @@ function EntityWorkspacePane({
             </button>
           </div>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
+
+        {isCharacter && (
+          <div className="flex gap-1 border-b border-slate-800">
+            {([
+              ["notes", "Notes"],
+              ["beats", "Beat Sheet"],
+              ["character", "Character Data"],
+            ] as const).map(([tab, tabLabel]) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`px-3 py-1.5 text-xs uppercase tracking-[0.14em] transition ${
+                  activeTab === tab
+                    ? "border-b-2 border-cyan-300 text-slate-100"
+                    : "text-slate-500 hover:text-slate-300"
+                }`}
+              >
+                {tabLabel}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className={`flex min-h-0 flex-1 flex-col gap-2 ${isCharacter && activeTab !== "notes" ? "hidden" : ""}`}>
           <MarkdownToolbar viewRef={notesViewRef} />
           <div className="min-h-0 flex-1">
             <MarkdownNoteEditor
@@ -297,6 +326,7 @@ function EntityWorkspacePane({
               defaultValue={entity.notes}
               entityOptions={entityOptions}
               height="100%"
+              label={isCharacter ? false : "Notes"}
               onChange={onNotesChange}
               onNavigateEntity={onNavigateEntity}
               onCreateEditor={(view) => {
@@ -305,6 +335,32 @@ function EntityWorkspacePane({
             />
           </div>
         </div>
+
+        {isCharacter && (
+          <div className={`flex min-h-0 flex-1 flex-col gap-2 ${activeTab !== "character" ? "hidden" : ""}`}>
+            <MarkdownToolbar viewRef={characterSheetViewRef} />
+            <div className="min-h-0 flex-1">
+              <MarkdownNoteEditor
+                name="character_sheet"
+                defaultValue={entity.character_sheet}
+                entityOptions={entityOptions}
+                height="100%"
+                label={false}
+                onChange={onNotesChange}
+                onNavigateEntity={onNavigateEntity}
+                onCreateEditor={(view) => {
+                  characterSheetViewRef.current = view;
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {isCharacter && activeTab === "beats" && (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <p className="text-sm text-slate-500">Beat sheet coming next.</p>
+          </div>
+        )}
       </div>
       <div className="grid w-72 shrink-0 gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/40 p-4">
         <EntityPropertyFields
