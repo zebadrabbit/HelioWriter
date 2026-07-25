@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { asString, coerceType, coerceUnitInterval } from "@/lib/form";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { diffWikiLinkEdges, parseWikiLinks, resolveWikiLinkTargets } from "@/lib/wiki-links";
 
 function fail(message: string): never {
   redirect(`/app?error=${encodeURIComponent(message)}`);
@@ -27,34 +28,46 @@ function nameFromTheme(theme: string) {
   return words.length < theme.length ? `${words}…` : words;
 }
 
-// ponytail: substring match on existing labels, not real NLP -- short/common
-// names will false-positive occasionally.
-function inferMentionedIds(notes: string, candidates: Array<{ id: string; label: string }>) {
-  const haystack = notes.toLowerCase();
-  return candidates.filter((candidate) => candidate.label.trim().length > 2 && haystack.includes(candidate.label.toLowerCase())).map((candidate) => candidate.id);
-}
+// Reserved entity_edges.label for wiki-link-sourced edges -- kept distinct
+// from user-typed relationship labels (the "Connect entities" form) so
+// syncing never touches an edge it didn't create itself.
+const WIKI_LINK_LABEL = "linked";
 
-async function linkMentions(
+async function syncWikiLinks(
   supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
   entityId: string,
   storyId: string,
   notes: string,
 ) {
-  if (!notes) {
-    return;
-  }
   const { data: siblings } = await supabase.from("entities").select("id, label").eq("story_id", storyId).neq("id", entityId);
+  const desiredTargetIds = resolveWikiLinkTargets(parseWikiLinks(notes), siblings ?? [], entityId);
 
-  const mentionedIds = inferMentionedIds(notes, siblings ?? []);
-  if (mentionedIds.length === 0) {
-    return;
-  }
-  await supabase
+  const { data: existingEdges } = await supabase
     .from("entity_edges")
-    .upsert(
-      mentionedIds.map((targetId) => ({ source_id: entityId, target_id: targetId, label: "mentioned" })),
-      { onConflict: "source_id,target_id,label", ignoreDuplicates: true },
-    );
+    .select("target_id")
+    .eq("source_id", entityId)
+    .eq("label", WIKI_LINK_LABEL);
+  const currentTargetIds = (existingEdges ?? []).map((edge) => edge.target_id as string);
+
+  const { toDelete, toInsert } = diffWikiLinkEdges(currentTargetIds, desiredTargetIds);
+
+  if (toDelete.length > 0) {
+    await supabase
+      .from("entity_edges")
+      .delete()
+      .eq("source_id", entityId)
+      .eq("label", WIKI_LINK_LABEL)
+      .in("target_id", toDelete);
+  }
+
+  if (toInsert.length > 0) {
+    await supabase
+      .from("entity_edges")
+      .upsert(
+        toInsert.map((targetId) => ({ source_id: entityId, target_id: targetId, label: WIKI_LINK_LABEL })),
+        { onConflict: "source_id,target_id,label", ignoreDuplicates: true },
+      );
+  }
 }
 
 export async function createStory(formData: FormData) {
@@ -86,6 +99,7 @@ export async function updateStory(formData: FormData) {
   const storyId = asString(formData.get("story_id"));
   const name = asString(formData.get("name"));
   const theme = asString(formData.get("theme"));
+  const notes = asString(formData.get("notes"));
   const color = asString(formData.get("color")) || "#6aa3ff";
   const status = asString(formData.get("status")) || "active";
   const bloomIntensityRaw = Number(formData.get("bloom_intensity"));
@@ -97,7 +111,7 @@ export async function updateStory(formData: FormData) {
 
   const { error } = await supabase
     .from("stories")
-    .update({ name, theme, color, status, bloom_intensity: bloomIntensity })
+    .update({ name, theme, notes, color, status, bloom_intensity: bloomIntensity })
     .eq("id", storyId);
 
   if (error) {
@@ -165,7 +179,7 @@ export async function createEntity(formData: FormData) {
     fail(`Could not create entity: ${error.message}`);
   }
 
-  await linkMentions(supabase, created.id, storyId, notes);
+  await syncWikiLinks(supabase, created.id, storyId, notes);
 
   redirect("/app?message=Entity%20created.");
 }
@@ -200,7 +214,7 @@ export async function updateEntity(formData: FormData) {
     fail(`Could not update entity: ${error.message}`);
   }
 
-  await linkMentions(supabase, entityId, storyId, notes);
+  await syncWikiLinks(supabase, entityId, storyId, notes);
 
   redirect("/app?message=Entity%20updated.");
 }
