@@ -1,3 +1,3 @@
--- supabase/migrations/0004_entity_character_sheet.sql
+-- Per-entity structured character sheet (markdown; blank for non-characters).
 alter table public.entities
-  add column character_sheet text not null default '';
+  add column if not exists character_sheet text not null default '';
