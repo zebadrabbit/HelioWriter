@@ -2,6 +2,9 @@ export type ExportStory = {
   name: string;
   theme: string;
   status: string;
+  color: string;
+  bloom_intensity: number;
+  notes: string;
 };
 
 export type ExportEntity = {
@@ -13,6 +16,9 @@ export type ExportEntity = {
   tags: string[];
   status: string;
   relevance: number;
+  scale: number;
+  color: string;
+  character_sheet: string;
 };
 
 export type ExportEdge = {
@@ -42,7 +48,12 @@ function entitySection(type: string, entities: ExportEntity[]) {
   items.forEach((entity) => {
     lines.push(`### ${entity.label}`);
     const parent = entity.parent_id ? byId.get(entity.parent_id) : null;
-    const meta = [`Status: ${entity.status}`, `Relevance: ${Math.round(entity.relevance * 100)}%`];
+    const meta = [
+      `Status: ${entity.status}`,
+      `Relevance: ${Math.round(entity.relevance * 100)}%`,
+      `Scale: ${Math.round(entity.scale * 100)}%`,
+      `Color: ${entity.color}`,
+    ];
     if (parent) {
       meta.push(`Orbiting: ${parent.label}`);
     }
@@ -52,6 +63,11 @@ function entitySection(type: string, entities: ExportEntity[]) {
     lines.push(meta.join(" · "));
     if (entity.notes.trim()) {
       lines.push("", entity.notes.trim());
+    }
+    if (entity.character_sheet.trim()) {
+      // The sheet template uses `##` headings (Role/Motivation/...), which
+      // would outrank this entity's own `###` heading; demote them two levels.
+      lines.push("", "#### Character sheet", "", entity.character_sheet.trim().replace(/^#+/gm, "##$&"));
     }
     lines.push("");
   });
@@ -82,8 +98,9 @@ export function buildStoryMarkdown(story: ExportStory, entities: ExportEntity[],
     "",
     `*${story.theme}*`,
     "",
-    `Status: ${story.status}`,
+    `Status: ${story.status} · Color: ${story.color} · Bloom: ${story.bloom_intensity}`,
     "",
+    ...(story.notes.trim() ? [story.notes.trim(), ""] : []),
     "---",
     "",
     ...SECTION_ORDER.map((type) => entitySection(type, entities)).filter(Boolean),
